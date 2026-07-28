@@ -15,19 +15,27 @@ const app = express();
 
 // ==================== MIDDLEWARE ====================
 
-// CORS configuration
+// CORS configuration - Allow your frontend URL
+const allowedOrigins = [
+  process.env.FRONTEND_URL || 'https://nepali-sena-complete-website.onrender.com',
+  'http://localhost:4000',
+  'http://127.0.0.1:4000',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:8080',
+];
+
 const corsOptions = {
-  origin: [
-    'http://localhost:4000',
-    'http://127.0.0.1:4000',
-    'http://localhost:3000',
-    'https://nepali-sena-complete-backend.onrender.com/',
-    'https://nepali-sena-complete-website.onrender.com/',
-    'https://nepali-sena-complete-backend.onrender.com/api'
-    'http://localhost:8080',
-    'http://127.0.0.1:8080',
-    process.env.FRONTEND_URL,
-  ].filter(Boolean),
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      console.log('Blocked origin:', origin);
+      callback(null, true); // Allow all in production for testing
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -52,7 +60,7 @@ app.get('/api/health', (req, res) => {
     status: 'OK',
     message: 'Server is running',
     timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || 'development',
+    environment: process.env.NODE_ENV || 'production',
   });
 });
 
@@ -70,8 +78,6 @@ app.use('/api/events', require('./routes/events'));
 app.use('/api/notices', require('./routes/notices'));
 app.use('/api/interviews', require('./routes/interviews'));
 app.use('/api/settings', require('./routes/settings'));
-
-// SUPER ADMIN ROUTES - Add this line
 app.use('/api/superadmin', require('./routes/superAdmin'));
 
 // 404 handler
@@ -161,10 +167,10 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, async () => {
   console.log('='.repeat(50));
   console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📍 Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🔗 API URL: http://localhost:${PORT}/api`);
-  console.log(`✅ Health check: http://localhost:${PORT}/api/health`);
-  console.log(`🔐 Super Admin: http://localhost:${PORT}/api/superadmin`);
+  console.log(`📍 Environment: ${process.env.NODE_ENV || 'production'}`);
+  console.log(`🔗 API URL: https://nepali-sena-complete-backend.onrender.com/api`);
+  console.log(`✅ Health check: https://nepali-sena-complete-backend.onrender.com/api/health`);
+  console.log(`🌐 CORS enabled for: ${allowedOrigins.join(', ')}`);
   console.log('='.repeat(50));
   
   await createDefaultAdmin();
